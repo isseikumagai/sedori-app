@@ -1,5 +1,5 @@
 // バージョンを変えると古いキャッシュが破棄される
-const CACHE = 'sedori-v3';
+const CACHE = 'sedori-v4';
 const ASSETS = [
   './',
   './index.html',
