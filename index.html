@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ea352d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="せどり" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>せどりアプリ</title>
+</head>
+<body>
+  <div id="app">
+    <!-- ヘッダー -->
+    <header class="header">
+      <h1 class="header__title" id="headerTitle">仕入れる</h1>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="main" id="main">
+      <!-- 仕入れタブ -->
+      <section class="tab-panel" id="tab-search" data-tab="search">
+        <div class="search-hero">
+          <p class="search-hero__lead">基準にマッチする商品をヤフオクから探します</p>
+          <button class="btn-primary btn-primary--large" id="researchBtn">
+            <span class="btn-primary__icon">🔍</span>
+            <span>ヤフオクをリサーチする</span>
+          </button>
+          <p class="search-hero__sub" id="researchSub">適用基準: <span id="activeCriteriaCount">0</span> 件</p>
+        </div>
+
+        <div class="results-header" id="resultsHeader" hidden>
+          <h2 class="results-header__title">仕入れ候補</h2>
+          <span class="results-header__count" id="resultsCount">0件</span>
+        </div>
+
+        <div class="grid" id="resultsGrid"></div>
+
+        <div class="empty" id="searchEmpty">
+          <p>まだリサーチを実行していません</p>
+          <p class="empty__sub">先に「基準」タブで仕入れ条件を登録してください</p>
+        </div>
+      </section>
+
+      <!-- 基準タブ（読み取り専用 / Claudeが管理） -->
+      <section class="tab-panel" id="tab-criteria" data-tab="criteria" hidden>
+        <p class="criteria-note">基準はClaude側で管理しています。追加・変更したい時はチャットで伝えてください。</p>
+        <div class="criteria-list" id="criteriaList"></div>
+        <div class="empty" id="criteriaEmpty">
+          <p>基準が登録されていません</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- ボトムタブ -->
+    <nav class="tabbar">
+      <button class="tabbar__item is-active" data-tab="search">
+        <span class="tabbar__icon">🔍</span>
+        <span class="tabbar__label">仕入れる</span>
+      </button>
+      <button class="tabbar__item" data-tab="criteria">
+        <span class="tabbar__icon">📋</span>
+        <span class="tabbar__label">基準</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 商品詳細モーダル -->
+  <div class="modal" id="itemModal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__sheet">
+      <button class="modal__close" data-close aria-label="閉じる">×</button>
+      <div class="modal__body" id="itemModalBody"></div>
+    </div>
+  </div>
+
+  <!-- トースト -->
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
