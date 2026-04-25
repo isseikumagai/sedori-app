@@ -1,3 +1,12 @@
+// ====== API設定 ======
+// 実APIサーバーのベースURL (例: "https://your-app.fly.dev" や "https://xxxx.trycloudflare.com")
+// 空文字 "" のままだとモックデータで動作する。
+// 端末ごとに切り替えたい場合はブラウザのDevTools Consoleで:
+//   localStorage.setItem('sedori_api_base', 'https://...');  // で上書き
+//   localStorage.removeItem('sedori_api_base');               // で解除（モックに戻す）
+const API_BASE_URL_DEFAULT = '';
+const API_BASE_URL = (typeof localStorage !== 'undefined' && localStorage.getItem('sedori_api_base')) || API_BASE_URL_DEFAULT;
+
 // ====== Hardcoded criteria (Claude/userが直接編集する) ======
 // 基準を更新したい場合はこの配列を編集する。
 // keywords: スペース区切りでAND検索
@@ -102,10 +111,57 @@ const MOCK_AUCTION_POOL = [
 ];
 
 /**
+ * 実API（FastAPI バックエンド）を呼ぶ
+ */
+async function researchViaApi(criteriaList) {
+  // 現状バックエンドは固定基準（GMW-B5000D-1JF）の /search/gmw のみ対応。
+  // 複数基準対応は後でバックエンド側を拡張する想定。
+  const c = criteriaList[0];
+  const res = await fetch(`${API_BASE_URL}/search/gmw`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`API ${res.status}: ${txt.slice(0, 200)}`);
+  }
+  const data = await res.json();
+  const items = (data.items || []).map(item => {
+    const cond = item.condition === '新品' ? 'new'
+              : item.condition === '中古' ? 'used'
+              : 'used'; // 不明 は中古扱いで上限チェック
+    const threshold = cond === 'new' ? c.maxBuyPriceNew : c.maxBuyPriceUsed;
+    const price = Number(item.price || 0);
+    return {
+      id: uid(),
+      title: item.title || '(タイトル不明)',
+      currentPrice: price,
+      bidCount: 0,
+      condition: cond,
+      endTime: item.end_time || null,
+      url: item.url || `https://auctions.yahoo.co.jp/search/search?p=${encodeURIComponent(c.keywords)}`,
+      imageUrl: placeholderImage(item.title || 'unknown'),
+      matchedCriterionId: c.id,
+      matchedCriterionName: c.name,
+      threshold: threshold,
+      margin: threshold != null ? threshold - price : 0,
+    };
+  });
+  // 余裕額の大きい順
+  items.sort((a, b) => b.margin - a.margin);
+  return items;
+}
+
+/**
  * ヤフオクから候補を取得（モック）
  * 実API差し替え時はこの関数の中身を fetch + 整形に置き換える。
  */
 async function researchYahooAuctions(criteriaList) {
+  // API_BASE_URL が設定されていれば実APIを呼ぶ
+  if (API_BASE_URL) {
+    return await researchViaApi(criteriaList);
+  }
+
   await new Promise(r => setTimeout(r, 700));
 
   const results = [];
@@ -308,10 +364,11 @@ async function doResearch() {
     state.hasResearched = true;
     saveState();
     render();
-    toast(`${results.length}件の候補が見つかりました`);
+    const mode = API_BASE_URL ? 'API' : 'モック';
+    toast(`[${mode}] ${results.length}件の候補が見つかりました`);
   } catch (e) {
     console.error(e);
-    toast('リサーチに失敗しました');
+    toast(`リサーチに失敗: ${e.message || e}`);
   } finally {
     btn.classList.remove('btn-primary--loading');
     btn.disabled = false;
